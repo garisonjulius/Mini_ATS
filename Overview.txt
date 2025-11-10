@@ -1,0 +1,64 @@
+🧩 Project Overview: “AI Resume Ranker”
+Goal: Given a job description and a set of resumes (PDFs), rank each resume by how well it matches the job.
+You’ll build a pipeline that:
+Extracts text from resumes.
+Embeds both the job description and resumes.
+Calculates simil
+arity scores (cosine similarity).
+Displays ranked results with explanations.
+⚙️ Tech Stack
+Language: Python
+Core Libraries:
+langchain or sentence-transformers (for embeddings)
+PyPDF2 or pdfminer.six (for PDF text extraction)
+faiss or numpy (for similarity search)
+Optional Add-ons:
+Streamlit or Flask for a web app interface
+OpenAI API or Claude for natural language reasoning about resumes
+Pandas for handling data
+🧠 Step-by-Step Plan
+Step 1. Data Ingestion
+Input: A folder of PDF resumes + a text job description.
+Use PyPDF2 to extract text:
+from PyPDF2 import PdfReader
+
+def extract_text_from_pdf(path):
+    reader = PdfReader(path)
+    return " ".join(page.extract_text() for page in reader.pages)
+Store each resume’s text and name in a list or DataFrame.
+Step 2. Text Preprocessing
+Clean text:
+Lowercase
+Remove stopwords
+Optional: extract sections like “Skills”, “Experience”, “Education”
+Use re and nltk if needed, but don’t over-clean — embeddings handle context well.
+Step 3. Embeddings
+Use a pre-trained embedding model:
+from sentence_transformers import SentenceTransformer
+import numpy as np
+
+model = SentenceTransformer('all-MiniLM-L6-v2')
+
+job_embed = model.encode(job_description)
+resume_embeds = [model.encode(text) for text in resumes]
+Compute cosine similarity:
+from sklearn.metrics.pairwise import cosine_similarity
+scores = cosine_similarity([job_embed], resume_embeds)[0]
+Step 4. Ranking and Output
+Combine names + scores → sort descending:
+ranked = sorted(zip(resume_names, scores), key=lambda x: x[1], reverse=True)
+Print:
+1. Alice Johnson — 0.89
+2. Bob Lee — 0.82
+3. Carol Smith — 0.78
+Step 5. (Optional) Add LLM Explanation
+Use GPT to generate a short explanation why a resume scored well:
+from openai import OpenAI
+client = OpenAI(api_key="...")
+
+prompt = f"Explain why this resume is a good fit for the following job:\n\nJob:\n{job_description}\n\nResume:\n{resume_text}"
+response = client.chat.completions.create(
+    model="gpt-4o-mini",
+    messages=[{"role": "user", "content": prompt}]
+)
+You can display these explanations under each ranked resume.
